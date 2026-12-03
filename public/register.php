@@ -25,27 +25,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Username may only contain letters, numbers, underscores, dots, and hyphens.';
         } elseif (strlen($password) < 8) {
             $error = 'Password must be at least 8 characters long.';
+        } elseif (user_find($username) !== null) {
+            $error = 'That username is already taken.';
+        } elseif (!user_create($username, $password)) {
+            $error = 'Unable to create account. Please try again.';
         } else {
-            $hash = password_hash($password, PASSWORD_DEFAULT);
-
-            // Replace create_user() / find_user_by_username() if ../src/users.php uses different helpers
-            $existing = function_exists('find_user_by_username')
-                ? find_user_by_username($username)
-                : null;
-
-            if ($existing !== null) {
-                $error = 'That username is already taken.';
-            } elseif (function_exists('create_user')) {
-                $created = create_user($username, $hash);
-                if ($created === false) {
-                    $error = 'Unable to create account. Please try again.';
-                } else {
-                    header('Location: login.php', true, 303);
-                    exit;
-                }
-            } else {
-                $error = 'User creation helper is not configured in users.php.';
-            }
+            header('Location: login.php', true, 303);
+            exit;
         }
     }
 }

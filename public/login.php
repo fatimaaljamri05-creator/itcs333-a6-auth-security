@@ -19,23 +19,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $username = trim((string) ($_POST['username'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
 
-        // Replace find_user_by_username() if ../src/users.php uses a different lookup helper/array
-        $user = function_exists('find_user_by_username')
-            ? find_user_by_username($username)
-            : null;
+        $user = ($username !== '' && $password !== '') ? user_find($username) : null;
+        $hash = is_array($user) ? (string) ($user['password_hash'] ?? '') : '';
 
-        $hash = is_array($user)
-            ? (string) ($user['password_hash'] ?? $user['password'] ?? '')
-            : '';
-
-        if ($username === '' || $password === '' || $hash === '' || !password_verify($password, $hash)) {
+        if ($user === null || $hash === '' || !password_verify($password, $hash)) {
             $error = 'Invalid username or password.';
         } else {
             session_regenerate_id(true);
-            $_SESSION['user_id'] = $user['id'] ?? $username;
+            $_SESSION['user_id'] = $user['id'];
             $_SESSION['user'] = [
-                'id' => $user['id'] ?? $username,
-                'username' => (string) ($user['username'] ?? $username),
+                'id' => $user['id'],
+                'username' => (string) $user['username'],
             ];
 
             header('Location: dashboard.php', true, 303);
